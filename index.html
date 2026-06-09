@@ -292,19 +292,40 @@ function fmtYear(iso) { return iso ? iso.split('-')[0] : ''; }
    .CUT FORMAT PARSER
 ══════════════════════════════════════════════════════════ */
 function parseCut(text) {
-  const lines = text.split('\n');
   const result = { account: null, date: null, issueCount: 0, index: null, covers: [], contents: [] };
   const errors = [];
   const log = [];
+
+  // ── Tokenize ────────────────────────────────────────────
+  // Normalize: insert newline before every known marker so the
+  // parser works whether Claude outputs line-breaks or not.
+  const normalized = text
+    .replace(/(@ACCOUNT\s)/g, '\n$1')
+    .replace(/(@DATE\s)/g, '\n$1')
+    .replace(/(@ISSUES\s)/g, '\n$1')
+    .replace(/(===\s*INDEX\s*===)/g, '\n$1\n')
+    .replace(/(===\s*COVER\s+\d+\s*===)/g, '\n$1\n')
+    .replace(/(===\s*CONTENT\s+\d+\s*===)/g, '\n$1\n')
+    .replace(/(@CAT\s)/g, '\n$1')
+    .replace(/(@T1\s)/g, '\n$1')
+    .replace(/(@T2\s)/g, '\n$1')
+    .replace(/(@ACCENT\s)/g, '\n$1')
+    .replace(/(@SUB1\s)/g, '\n$1')
+    .replace(/(@SUB2\s)/g, '\n$1')
+    .replace(/(@TITLE\s)/g, '\n$1')
+    .replace(/(@ITEM\s)/g, '\n$1')
+    .replace(/(@SRC\s)/g, '\n$1')
+    .replace(/(#\d{2}\s)/g, '\n$1');
+
+  const lines = normalized.split('\n');
 
   let currentBlock = null;
   let currentCover = null;
   let currentContent = null;
 
   for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i];
-    const line = raw.trim();
-    if (!line || line.startsWith(';;')) continue; // skip empty & comments
+    const line = lines[i].trim();
+    if (!line || line.startsWith(';;')) continue;
 
     // ── Header fields ──────────────────────────────────────
     if (line.startsWith('@ACCOUNT ')) {
@@ -324,22 +345,22 @@ function parseCut(text) {
     }
 
     // ── Block markers ──────────────────────────────────────
-    const blockMatch = line.match(/^===(.+)===$/);
+    const blockMatch = line.match(/^===\s*(.+?)\s*===$/);
     if (blockMatch) {
       const blockName = blockMatch[1].trim();
       if (blockName === 'INDEX') {
         currentBlock = 'index';
         result.index = { issues: [] };
         log.push(`✓ [INDEX] 블록`);
-      } else if (blockName.startsWith('COVER ')) {
+      } else if (/^COVER\s+\d+$/.test(blockName)) {
         currentBlock = 'cover';
-        const n = parseInt(blockName.slice(6)) - 1;
+        const n = parseInt(blockName.replace('COVER','').trim()) - 1;
         currentCover = { issueIndex: n, category: '', titleLine1: '', titleLine2: '', accentWord: '', subtitle1: '', subtitle2: '' };
         result.covers[n] = currentCover;
         log.push(`✓ [COVER ${n+1}] 블록`);
-      } else if (blockName.startsWith('CONTENT ')) {
+      } else if (/^CONTENT\s+\d+$/.test(blockName)) {
         currentBlock = 'content';
-        const n = parseInt(blockName.slice(8)) - 1;
+        const n = parseInt(blockName.replace('CONTENT','').trim()) - 1;
         currentContent = { issueIndex: n, category: '', sectionTitle: '', items: [], sources: '' };
         result.contents[n] = currentContent;
         log.push(`✓ [CONTENT ${n+1}] 블록`);
@@ -347,9 +368,8 @@ function parseCut(text) {
       continue;
     }
 
-    // ── Block-level fields ────────────────────────────────
+    // ── INDEX issues ───────────────────────────────────────
     if (currentBlock === 'index' && line.startsWith('#')) {
-      // #01 제목 | 카테고리
       const m = line.match(/^#(\d+)\s+(.+?)(?:\s*\|\s*(.+))?$/);
       if (m) {
         result.index.issues.push({ title: m[2].trim(), category: m[3] ? m[3].trim() : '' });
@@ -358,29 +378,34 @@ function parseCut(text) {
       continue;
     }
 
+    // ── Shared: @CAT ──────────────────────────────────────
     if (line.startsWith('@CAT ')) {
       const v = line.slice(5).trim();
       if (currentBlock === 'cover' && currentCover) currentCover.category = v;
       if (currentBlock === 'content' && currentContent) currentContent.category = v;
       continue;
     }
+
+    // ── COVER fields ──────────────────────────────────────
     if (currentBlock === 'cover' && currentCover) {
-      if (line.startsWith('@T1 '))     { currentCover.titleLine1  = line.slice(4).trim(); continue; }
-      if (line.startsWith('@T2 '))     { currentCover.titleLine2  = line.slice(4).trim(); continue; }
-      if (line.startsWith('@ACCENT ')) { currentCover.accentWord  = line.slice(8).trim(); continue; }
-      if (line.startsWith('@SUB1 '))   { currentCover.subtitle1   = line.slice(6).trim(); continue; }
-      if (line.startsWith('@SUB2 '))   { currentCover.subtitle2   = line.slice(6).trim(); continue; }
+      if (line.startsWith('@T1 '))     { currentCover.titleLine1 = line.slice(4).trim(); continue; }
+      if (line.startsWith('@T2 '))     { currentCover.titleLine2 = line.slice(4).trim(); continue; }
+      if (line.startsWith('@ACCENT ')) { currentCover.accentWord = line.slice(8).trim(); continue; }
+      if (line.startsWith('@SUB1 '))   { currentCover.subtitle1  = line.slice(6).trim(); continue; }
+      if (line.startsWith('@SUB2 '))   { currentCover.subtitle2  = line.slice(6).trim(); continue; }
     }
+
+    // ── CONTENT fields ────────────────────────────────────
     if (currentBlock === 'content' && currentContent) {
-      if (line.startsWith('@TITLE '))  { currentContent.sectionTitle = line.slice(7).trim(); continue; }
-      if (line.startsWith('@ITEM '))   { currentContent.items.push(line.slice(6).trim()); continue; }
-      if (line.startsWith('@SRC '))    { currentContent.sources = line.slice(5).trim(); continue; }
+      if (line.startsWith('@TITLE ')) { currentContent.sectionTitle = line.slice(7).trim(); continue; }
+      if (line.startsWith('@ITEM '))  { currentContent.items.push(line.slice(6).trim()); continue; }
+      if (line.startsWith('@SRC '))   { currentContent.sources = line.slice(5).trim(); continue; }
     }
   }
 
   // Validation
-  if (!result.account) errors.push('⚠ @ACCOUNT 없음');
-  if (!result.date) errors.push('⚠ @DATE 없음');
+  if (!result.account)    errors.push('⚠ @ACCOUNT 없음');
+  if (!result.date)       errors.push('⚠ @DATE 없음');
   if (!result.issueCount) errors.push('⚠ @ISSUES 없음');
 
   log.push('');
