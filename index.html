@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>카드뉴스 에디터</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ─── RESET & BASE ─────────────────────────────────────── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #0f0f17;
+  --surface: #16161f;
+  --surface2: #1d1d28;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8e8f0;
+  --text-muted: rgba(255,255,255,0.4);
+  --accent: #E94560;
+  --accent-dim: rgba(233,69,96,0.15);
+  --accent-border: rgba(233,69,96,0.35);
+  --radius: 6px;
+  --panel-w: 380px;
+}
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: 'Noto Sans KR', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── TOPBAR ────────────────────────────────────────────── */
+.topbar {
+  height: 52px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  flex-shrink: 0;
+  z-index: 100;
+}
+.topbar-logo {
+  font-family: 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+.topbar-logo span { color: var(--accent); }
+.topbar-sep { width: 1px; height: 20px; background: var(--border2); }
+.topbar-account-group { display: flex; gap: 6px; }
+.account-btn {
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.03em;
+}
+.account-btn:hover { border-color: var(--accent-border); color: var(--text); }
+.account-btn.active {
+  background: var(--accent-dim);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+.topbar-spacer { flex: 1; }
+.export-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 16px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  letter-spacing: 0.02em;
+}
+.export-btn:hover { opacity: 0.88; }
+.export-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.export-btn svg { width: 14px; height: 14px; }
+
+/* ─── MAIN LAYOUT ───────────────────────────────────────── */
+.main {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ─── LEFT PANEL ────────────────────────────────────────── */
+.left-panel {
+  width: var(--panel-w);
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.panel-header {
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.panel-header h3 {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Session config */
+.session-config {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.config-row { display: flex; gap: 8px; align-items: center; }
+.config-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  width: 40px;
+  flex-shrink: 0;
+}
+.config-input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+  padding: 6px 9px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.config-input:focus { border-color: var(--accent-border); }
+.issue-count-row { display: flex; align-items: center; gap: 8px; }
+.issue-count-row .config-label { width: 60px; }
+.issue-count-input {
+  width: 56px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  padding: 6px 9px;
+  outline: none;
+  text-align: center;
+  transition: border-color 0.15s;
+}
+.issue-count-input:focus { border-color: var(--accent-border); }
+.generate-btn {
+  flex: 1;
+  padding: 7px 12px;
+  background: var(--surface2);
+  border: 1px solid var(--accent-border);
+  border-radius: 4px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s;
+  letter-spacing: 0.04em;
+}
+.generate-btn:hover { background: var(--accent-dim); }
+
+/* Card nav */
+.card-nav {
+  padding: 10px 18px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.card-nav-btn {
+  padding: 4px 9px;
+  border-radius: 3px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: all 0.12s;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.card-nav-btn:hover { border-color: var(--border2); color: var(--text); }
+.card-nav-btn.active {
+  background: var(--accent-dim);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+/* Form area */
+.form-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 18px 24px;
+}
+.form-scroll::-webkit-scrollbar { width: 4px; }
+.form-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+.form-section {
+  margin-bottom: 18px;
+}
+.form-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.field {
+  margin-bottom: 10px;
+}
+.field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  letter-spacing: 0.04em;
+}
+.field input, .field textarea, .field select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+  padding: 7px 9px;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.15s;
+  line-height: 1.5;
+}
+.field input:focus, .field textarea:focus, .field select:focus {
+  border-color: var(--accent-border);
+}
+.field select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='rgba(255,255,255,0.3)' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  padding-right: 26px;
+}
+.field textarea { min-height: 70px; }
+.field textarea.short { min-height: 48px; }
+.field textarea.tall { min-height: 120px; }
+
+/* Issue items list in form */
+.issue-items-editor { display: flex; flex-direction: column; gap: 8px; }
+.issue-item-row {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 10px;
+}
+.issue-item-row .item-num {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  margin-bottom: 5px;
+}
+.issue-item-row textarea {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-family: inherit;
+  padding: 4px 0;
+  outline: none;
+  resize: none;
+  min-height: 36px;
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+.issue-item-row textarea:last-child { border-bottom: none; margin-bottom: 0; }
+.issue-item-row textarea::placeholder { color: var(--text-muted); }
+.item-source-row { display: flex; gap: 6px; align-items: center; }
+.item-source-row input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed var(--border);
+  border-radius: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-family: inherit;
+  padding: 3px 0;
+  outline: none;
+}
+
+/* Color swatch picker */
+.glow-picker { display: flex; flex-direction: column; gap: 6px; }
+.glow-preset-row { display: flex; gap: 5px; flex-wrap: wrap; }
+.glow-preset {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s;
+  flex-shrink: 0;
+}
+.glow-preset:hover { transform: scale(1.15); }
+.glow-preset.active { border-color: #fff; }
+
+/* ─── RIGHT PANEL (PREVIEW) ─────────────────────────────── */
+.right-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0a0a12;
+}
+.preview-topbar {
+  height: 44px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.preview-topbar span {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.preview-nav { display: flex; gap: 5px; margin-left: auto; }
+.prev-btn, .next-btn {
+  width: 28px; height: 28px;
+  border-radius: 4px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.12s;
+}
+.prev-btn:hover, .next-btn:hover { border-color: var(--border2); color: var(--text); }
+.preview-counter {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+}
+
+.preview-area {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 24px;
+}
+.preview-frame {
+  width: 1080px;
+  height: 1080px;
+  transform-origin: center center;
+  position: relative;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+}
+/* The iframe inside */
+.preview-frame iframe {
+  width: 1080px;
+  height: 1080px;
+  border: none;
+  display: block;
+}
+
+/* ─── DRAG OVERLAY (for element dragging) ───────────────── */
+.drag-hint {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(0,0,0,0.6);
+  color: rgba(255,255,255,0.5);
+  font-size: 10px;
+  padding: 3px 7px;
+  border-radius: 3px;
+  pointer-events: none;
+  font-family: 'Inter', sans-serif;
+  letter-spacing: 0.05em;
+}
+
+/* ─── TOAST ─────────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  font-size: 13px;
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  opacity: 0;
+  transition: all 0.25s;
+  z-index: 9999;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ─── EMPTY STATE ────────────────────────────────────────── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 12px;
+  opacity: 0.4;
+}
+.empty-state svg { width: 40px; height: 40px; }
+.empty-state p { font-size: 13px; color: var(--text-muted); letter-spacing: 0.04em; }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-logo">카드뉴스<span>에디터</span></div>
+  <div class="topbar-sep"></div>
+  <div class="topbar-account-group">
+    <button class="account-btn active" data-account="오늘의컷">오늘의컷</button>
+    <button class="account-btn" data-account="오늘테크">오늘테크</button>
+    <button class="account-btn" data-account="오늘커뮤">오늘커뮤</button>
+  </div>
+  <div class="topbar-spacer"></div>
+  <button class="export-btn" id="exportBtn">
+    <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M8 2v8m0 0L5 7m3 3l3-3M2 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    ZIP 내보내기
+  </button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+    <div class="panel-header">
+      <h3>카드 설정</h3>
+    </div>
+
+    <!-- Session config -->
+    <div class="session-config">
+      <div class="config-row">
+        <span class="config-label">날짜</span>
+        <input type="date" class="config-input" id="dateInput">
+      </div>
+      <div class="issue-count-row">
+        <span class="config-label">이슈 수</span>
+        <input type="number" class="issue-count-input" id="issueCount" min="1" max="5" value="3">
+        <button class="generate-btn" id="generateBtn">카드 생성 →</button>
+      </div>
+    </div>
+
+    <!-- Card nav -->
+    <div class="card-nav" id="cardNav"></div>
+
+    <!-- Form scroll -->
+    <div class="form-scroll" id="formScroll">
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M8 12h8M8 8h5M8 16h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <p>이슈 수를 입력하고 카드를 생성하세요</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="preview-topbar">
+      <span>미리보기</span>
+      <span style="color:rgba(255,255,255,0.2);font-size:11px;">1080 × 1080</span>
+      <div class="preview-nav">
+        <button class="prev-btn" id="prevCard">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M7 9L4 6l3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <span class="preview-counter" id="previewCounter">— / —</span>
+        <button class="next-btn" id="nextCard">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M5 3l3 3-3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="preview-area" id="previewArea">
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="20" height="20" rx="3" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <p>카드를 생성하면 미리보기가 표시됩니다</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- JSZip CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════════════ */
+const state = {
+  account: '오늘의컷',
+  date: '',
+  issueCount: 3,
+  cards: [],        // array of card data objects
+  currentCard: 0,
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   CATEGORY CONFIG
+═══════════════════════════════════════════════════════════════ */
+const ACCOUNT_CATEGORY = {
+  '오늘의컷': '정치',
+  '오늘테크': '테크',
+  '오늘커뮤': '커뮤',
+};
+
+const CATEGORY_THEMES = {
+  정치: {
+    coverBg: 'linear-gradient(135deg, #1a0a2e 0%, #2d1b69 30%, #1a1a2e 60%, #0d1520 100%)',
+    bodyBg: '#0d0d1a',
+    glow1: 'rgba(100,50,200,0.18)',
+    glow2: 'rgba(80,30,160,0.12)',
+    contentGlow1: 'rgba(100,50,200,0.12)',
+    contentGlow2: 'rgba(80,30,160,0.08)',
+    indexGlow1: 'rgba(100,50,200,0.20)',
+    indexGlow2: 'rgba(80,30,160,0.12)',
+    texture: 'rgba(233,69,96,0.03)',
+  },
+  경제: {
+    coverBg: 'linear-gradient(135deg, #051e0f 0%, #0a2a18 30%, #0f1a2e 100%)',
+    bodyBg: '#050f08',
+    glow1: 'rgba(0,180,80,0.18)',
+    glow2: 'rgba(0,120,60,0.10)',
+    contentGlow1: 'rgba(0,180,80,0.10)',
+    contentGlow2: 'rgba(0,120,60,0.07)',
+    indexGlow1: 'rgba(0,180,80,0.18)',
+    indexGlow2: 'rgba(0,120,60,0.10)',
+    texture: 'rgba(0,180,80,0.025)',
+  },
+  사회: {
+    coverBg: 'linear-gradient(135deg, #1a0810 0%, #220e14 30%, #0f0d1a 100%)',
+    bodyBg: '#100608',
+    glow1: 'rgba(180,40,60,0.18)',
+    glow2: 'rgba(140,20,40,0.10)',
+    contentGlow1: 'rgba(180,40,60,0.12)',
+    contentGlow2: 'rgba(140,20,40,0.08)',
+    indexGlow1: 'rgba(180,40,60,0.20)',
+    indexGlow2: 'rgba(140,20,40,0.12)',
+    texture: 'rgba(180,40,60,0.025)',
+  },
+  외교: {
+    coverBg: 'linear-gradient(135deg, #12100a 0%, #1e1a08 30%, #080c18 100%)',
+    bodyBg: '#0d0b06',
+    glow1: 'rgba(180,140,20,0.18)',
+    glow2: 'rgba(120,90,10,0.10)',
+    contentGlow1: 'rgba(180,140,20,0.10)',
+    contentGlow2: 'rgba(120,90,10,0.07)',
+    indexGlow1: 'rgba(180,140,20,0.18)',
+    indexGlow2: 'rgba(120,90,10,0.10)',
+    texture: 'rgba(180,140,20,0.025)',
+  },
+  테크: {
+    coverBg: 'linear-gradient(135deg, #030f1a 0%, #061828 30%, #0a0f1e 100%)',
+    bodyBg: '#030a10',
+    glow1: 'rgba(0,180,200,0.18)',
+    glow2: 'rgba(0,100,160,0.10)',
+    contentGlow1: 'rgba(0,180,200,0.10)',
+    contentGlow2: 'rgba(0,100,160,0.07)',
+    indexGlow1: 'rgba(0,180,200,0.18)',
+    indexGlow2: 'rgba(0,100,160,0.10)',
+    texture: 'rgba(0,180,200,0.025)',
+  },
+  문화: {
+    coverBg: 'linear-gradient(135deg, #120a04 0%, #1e1208 30%, #0f0d1a 100%)',
+    bodyBg: '#0a0704',
+    glow1: 'rgba(180,100,20,0.18)',
+    glow2: 'rgba(140,60,10,0.10)',
+    contentGlow1: 'rgba(180,100,20,0.10)',
+    contentGlow2: 'rgba(140,60,10,0.07)',
+    indexGlow1: 'rgba(180,100,20,0.18)',
+    indexGlow2: 'rgba(140,60,10,0.10)',
+    texture: 'rgba(180,100,20,0.025)',
+  },
+  커뮤: {
+    coverBg: 'linear-gradient(135deg, #1a0e00 0%, #2a1800 30%, #0f0d1a 100%)',
+    bodyBg: '#0e0800',
+    glow1: 'rgba(255,140,0,0.18)',
+    glow2: 'rgba(200,100,0,0.10)',
+    contentGlow1: 'rgba(255,140,0,0.10)',
+    contentGlow2: 'rgba(200,100,0,0.07)',
+    indexGlow1: 'rgba(255,140,0,0.18)',
+    indexGlow2: 'rgba(200,100,0,0.10)',
+    texture: 'rgba(255,140,0,0.025)',
+  },
+};
+
+const CATEGORY_CHOICES = ['정치', '경제', '사회', '외교', '테크', '문화', '커뮤'];
+
+/* ═══════════════════════════════════════════════════════════════
+   DATE HELPERS
+═══════════════════════════════════════════════════════════════ */
+function todayISO() {
+  const d = new Date();
+  return d.toISOString().split('T')[0];
+}
+function formatDateKO(iso) {
+  // "2026-06-09" → "2026. 06. 09"
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  return `${y}. ${m}. ${d}`;
+}
+function formatDateMMDD(iso) {
+  if (!iso) return '';
+  const [, m, d] = iso.split('-');
+  return `${m}.${d}`;
+}
+function formatYear(iso) {
+  if (!iso) return '';
+  return iso.split('-')[0];
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CARD DATA BUILDERS
+═══════════════════════════════════════════════════════════════ */
+function buildCardList(issueCount) {
+  const cards = [];
+  const total = 1 + issueCount * 2 + 1; // index + (cover+content)*n + ending
+
+  // 0: index card
+  cards.push({
+    id: 'index',
+    type: 'index',
+    label: '날짜 표지',
+    issues: Array.from({length: issueCount}, (_, i) => ({
+      title: '',
+      category: ACCOUNT_CATEGORY[state.account],
+    })),
+  });
+
+  // 1..n: cover + content pairs
+  for (let i = 0; i < issueCount; i++) {
+    const num = String(i + 1).padStart(2, '0');
+    cards.push({
+      id: `cover_${i}`,
+      type: 'cover',
+      label: `표지 ${num}`,
+      issueIndex: i,
+      category: ACCOUNT_CATEGORY[state.account],
+      titleLine1: '',
+      titleLine2: '',
+      accentWord: '',
+      subtitle1: '',
+      subtitle2: '',
+      cardNum: `${num}`,
+      totalCards: String(total - 2), // excluding index and ending
+    });
+    cards.push({
+      id: `content_${i}`,
+      type: 'content',
+      label: `내용 ${num}`,
+      issueIndex: i,
+      category: ACCOUNT_CATEGORY[state.account],
+      sectionTitle: '',
+      items: ['', '', '', ''],
+      sources: '',
+      cardNum: `${num}`,
+      totalCards: String(total - 2),
+    });
+  }
+
+  // last: ending
+  cards.push({
+    id: 'ending',
+    type: 'ending',
+    label: '엔딩',
+  });
+
+  return cards;
+}
+
+function mergeCards(oldCards, newCards) {
+  // preserve existing data when regenerating
+  const oldMap = {};
+  oldCards.forEach(c => { oldMap[c.id] = c; });
+  return newCards.map(c => {
+    if (oldMap[c.id]) {
+      return { ...c, ...oldMap[c.id] };
+    }
+    return c;
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   HTML GENERATORS
+═══════════════════════════════════════════════════════════════ */
+function getTheme(category) {
+  return CATEGORY_THEMES[category] || CATEGORY_THEMES['정치'];
+}
+
+function escapeHtml(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function genIndexHTML(card) {
+  const theme = getTheme(ACCOUNT_CATEGORY[state.account]);
+  const dateKO = formatDateKO(state.date);
+  const mmdd = formatDateMMDD(state.date);
+  const year = formatYear(state.date);
+  const account = state.account;
+  const issues = card.issues || [];
+  const totalIssues = issues.length;
+
+  const issueItems = issues.map((iss, i) => {
+    const num = String(i + 1).padStart(2, '0');
+    const title = escapeHtml(iss.title) || '이슈 제목';
+    const cat = escapeHtml(iss.category) || '카테고리';
+    return `
+      <div class="issue-item">
+        <span class="issue-num">${num}</span>
+        <span class="issue-text">${title}</span>
+        <span class="issue-tag">#${cat}</span>
+      </div>`;
+  }).join('');
+
+  return `<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Inter:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{width:1080px;height:1080px;overflow:hidden;font-family:'Noto Sans KR',-apple-system,sans-serif;background:#0d0d1a;position:relative;}
+.top-line{position:absolute;top:0;left:0;right:0;height:4px;background:#E94560;z-index:10;}
+.glow-main{position:absolute;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,${theme.indexGlow1} 0%,transparent 65%);top:-180px;left:50%;transform:translateX(-50%);pointer-events:none;}
+.glow-sub{position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,${theme.indexGlow2} 0%,transparent 65%);bottom:-60px;right:-60px;pointer-events:none;}
+.bg-dot{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,0.03) 1px,transparent 1px);background-size:32px 32px;pointer-events:none;}
+.content{position:absolute;inset:0;padding:52px 56px 44px;display:flex;flex-direction:column;justify-content:space-between;}
+.logo{font-size:18px;font-weight:700;color:rgba(255,255,255,0.7);letter-spacing:0.08em;}
+.logo span{display:inline-block;border:1px solid rgba(233,69,96,0.5);padding:4px 12px;border-radius:2px;}
+.date-block{display:flex;flex-direction:column;align-items:center;gap:10px;}
+.date-label{font-size:13px;font-weight:700;color:#E94560;letter-spacing:0.2em;text-transform:uppercase;}
+.date-num{font-family:'Inter',sans-serif;font-weight:800;font-size:148px;color:#fff;letter-spacing:-0.04em;line-height:1;}
+.date-year{font-size:18px;font-weight:400;color:rgba(255,255,255,0.35);letter-spacing:0.15em;}
+.divider{width:100%;height:1px;background:rgba(255,255,255,0.08);}
+.issues{display:flex;flex-direction:column;}
+.issue-item{display:flex;align-items:center;gap:20px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,0.05);}
+.issue-item:last-child{border-bottom:none;}
+.issue-num{font-family:'Inter',sans-serif;font-size:13px;font-weight:700;color:#E94560;letter-spacing:0.05em;flex-shrink:0;width:28px;}
+.issue-text{font-size:24px;font-weight:700;color:rgba(255,255,255,0.85);letter-spacing:-0.01em;word-break:keep-all;line-height:1.3;}
+.issue-tag{margin-left:auto;font-size:12px;font-weight:700;color:rgba(255,255,255,0.3);letter-spacing:0.08em;flex-shrink:0;white-space:nowrap;}
+.bottom{display:flex;justify-content:space-between;align-items:center;}
+.brand-tag{font-size:13px;font-weight:700;color:rgba(255,255,255,0.25);letter-spacing:0.1em;}
+.total-count{font-size:13px;font-weight:700;color:rgba(255,255,255,0.25);letter-spacing:0.08em;}
+</style></head><body>
+<div class="top-line"></div>
+<div class="glow-main"></div>
+<div class="glow-sub"></div>
+<div class="bg-dot"></div>
+<div class="content">
+  <div class="logo"><span>${escapeHtml(account)}</span></div>
+  <div class="date-block">
+    <div class="date-label">Today's Cut</div>
+    <div class="date-num">${mmdd || '00.00'}</div>
+    <div class="date-year">${year || '2026'}</div>
+  </div>
+  <div class="divider"></div>
+  <div class="issues">${issueItems}</div>
+  <div class="bottom">
+    <span class="brand-tag">@${escapeHtml(account)}</span>
+    <span class="total-count">오늘의 이슈 ${totalIssues}건</span>
+  </div>
+</div>
+</body></html>`;
+}
+
+function genCoverHTML(card) {
+  const cat = card.category || ACCOUNT_CATEGORY[state.account];
+  const theme = getTheme(cat);
+  const dateKO = formatDateKO(state.date);
+  const account = state.account;
+  const t1 = escapeHtml(card.titleLine1) || '제목을';
+  const t2 = escapeHtml(card.titleLine2) || '입력하세요';
+  const accent = escapeHtml(card.accentWord);
+  const sub1 = escapeHtml(card.subtitle1) || '부제목 첫 번째 줄';
+  const sub2 = escapeHtml(card.subtitle2);
+  const cardNum = escapeHtml(card.cardNum) || '01';
+  const total = escapeHtml(card.totalCards) || '03';
+
+  // Build title HTML: if accentWord is set and appears in titleLine2, wrap it
+  let titleHTML = `${t1}<br>`;
+  if (accent && t2.includes(accent)) {
+    titleHTML += t2.replace(accent, `<span class="accent">${accent}</span>`);
+  } else if (accent) {
+    titleHTML += `<span class="accent">${accent}</span>`;
+  } else {
+    titleHTML += t2;
+  }
+
+  return `<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{width:1080px;height:1080px;overflow:hidden;font-family:'Noto Sans KR',-apple-system,sans-serif;background:#0d0d1a;position:relative;}
+.top-line{position:absolute;top:0;left:0;right:0;height:4px;background:#E94560;z-index:10;}
+.bg{position:absolute;inset:0;background:${theme.coverBg};}
+.bg-texture{position:absolute;inset:0;background:repeating-linear-gradient(-45deg,transparent,transparent 60px,${theme.texture} 60px,${theme.texture} 61px);}
+.glow{position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,${theme.glow1} 0%,transparent 70%);top:-100px;right:-100px;}
+.glow2{position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,${theme.glow2} 0%,transparent 70%);bottom:100px;left:-80px;}
+.content{position:absolute;inset:0;padding:56px 48px;display:flex;flex-direction:column;justify-content:space-between;}
+.logo{font-size:18px;font-weight:700;color:rgba(255,255,255,0.7);letter-spacing:0.08em;}
+.logo span{display:inline-block;border:1px solid rgba(233,69,96,0.5);padding:4px 12px;border-radius:2px;}
+.main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:40px 0;}
+.eyebrow{font-size:14px;font-weight:700;color:#E94560;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:24px;}
+.title{font-size:92px;font-weight:900;color:#fff;line-height:1.05;letter-spacing:-0.03em;word-break:keep-all;}
+.title .accent{color:#E94560;}
+.subtitle{margin-top:28px;font-size:22px;font-weight:400;color:rgba(255,255,255,0.55);line-height:1.6;word-break:keep-all;}
+.bottom{display:flex;justify-content:space-between;align-items:flex-end;}
+.category{font-size:15px;font-weight:700;color:#E94560;background:rgba(233,69,96,0.12);border:1px solid rgba(233,69,96,0.4);padding:6px 14px;letter-spacing:0.05em;}
+.card-num{font-size:14px;font-weight:700;color:rgba(255,255,255,0.35);letter-spacing:0.1em;}
+.card-num strong{color:rgba(255,255,255,0.7);font-size:18px;}
+</style></head><body>
+<div class="top-line"></div>
+<div class="bg"></div>
+<div class="bg-texture"></div>
+<div class="glow"></div>
+<div class="glow2"></div>
+<div class="content">
+  <div class="logo"><span>${escapeHtml(account)}</span></div>
+  <div class="main">
+    <div class="eyebrow">${dateKO} — ${escapeHtml(cat)}</div>
+    <h1 class="title">${titleHTML}</h1>
+    <p class="subtitle">${sub1}${sub2 ? '<br>' + sub2 : ''}</p>
+  </div>
+  <div class="bottom">
+    <div class="category">#${escapeHtml(cat)}</div>
+    <div class="card-num"><strong>${cardNum}</strong> / ${total}</div>
+  </div>
+</div>
+</body></html>`;
+}
+
+function genContentHTML(card) {
+  const cat = card.category || ACCOUNT_CATEGORY[state.account];
+  const theme = getTheme(cat);
+  const dateKO = formatDateKO(state.date);
+  const account = state.account;
+  const sectionTitle = escapeHtml(card.sectionTitle) || '소제목을 입력하세요';
+  const items = (card.items || []).filter(s => s.trim());
+  const sources = escapeHtml(card.sources) || '출처';
+  const cardNum = escapeHtml(card.cardNum) || '01';
+  const total = escapeHtml(card.totalCards) || '03';
+
+  const itemsHTML = items.map(item => {
+    // simple bold: **text** → <strong>text</strong>
+    const html = escapeHtml(item).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    return `<div class="item"><div class="item-marker"></div><p class="item-text">${html}</p></div>`;
+  }).join('') || `<div class="item"><div class="item-marker"></div><p class="item-text">항목을 입력하세요</p></div>`;
+
+  return `<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{width:1080px;height:1080px;overflow:hidden;font-family:'Noto Sans KR',-apple-system,sans-serif;background:#1A1A2E;position:relative;}
+.top-line{position:absolute;top:0;left:0;right:0;height:4px;background:#E94560;z-index:10;}
+.glow-main{position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,${theme.contentGlow1} 0%,transparent 65%);top:-150px;right:-150px;pointer-events:none;}
+.glow-sub{position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,${theme.contentGlow2} 0%,transparent 65%);bottom:-80px;left:-80px;pointer-events:none;}
+.bg-dot{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,0.03) 1px,transparent 1px);background-size:32px 32px;pointer-events:none;}
+.content{position:absolute;inset:0;padding:32px 48px 28px;display:flex;flex-direction:column;}
+.header{padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:16px;}
+.category-tag{font-size:14px;font-weight:700;color:#E94560;letter-spacing:0.12em;margin-bottom:8px;}
+.title{font-size:36px;font-weight:900;color:#fff;line-height:1.25;letter-spacing:-0.02em;word-break:keep-all;}
+.items{flex:1;display:flex;flex-direction:column;justify-content:center;}
+.item{display:flex;align-items:flex-start;gap:18px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,0.06);}
+.item:last-child{border-bottom:none;}
+.item-marker{width:8px;height:8px;border-radius:50%;background:#E94560;margin-top:12px;flex-shrink:0;}
+.item-text{font-size:27px;font-weight:400;color:rgba(255,255,255,0.88);line-height:1.55;word-break:keep-all;}
+.item-text strong{color:#fff;font-weight:700;}
+.item-text .highlight{color:#E94560;font-weight:700;}
+.footer{display:flex;justify-content:space-between;align-items:center;padding-top:14px;border-top:1px solid rgba(255,255,255,0.06);}
+.source{font-size:14px;font-weight:400;color:rgba(255,255,255,0.25);letter-spacing:0.03em;}
+.card-num{font-size:15px;font-weight:700;color:rgba(255,255,255,0.3);letter-spacing:0.1em;}
+.card-num strong{color:rgba(255,255,255,0.6);font-size:18px;}
+</style></head><body>
+<div class="top-line"></div>
+<div class="glow-main"></div>
+<div class="glow-sub"></div>
+<div class="bg-dot"></div>
+<div class="content">
+  <div class="header">
+    <div class="category-tag">${escapeHtml(cat)} — ${dateKO}</div>
+    <h2 class="title">${sectionTitle}</h2>
+  </div>
+  <div class="items">${itemsHTML}</div>
+  <div class="footer">
+    <span class="source">${sources}</span>
+    <span class="card-num"><strong>${cardNum}</strong> / ${total}</span>
+  </div>
+</div>
+</body></html>`;
+}
+
+function genEndingHTML() {
+  const account = state.account;
+  const dateKO = formatDateKO(state.date);
+  return `<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{width:1080px;height:1080px;overflow:hidden;font-family:'Noto Sans KR',-apple-system,sans-serif;background:#E94560;position:relative;}
+.top-line{position:absolute;top:0;left:0;right:0;height:4px;background:rgba(0,0,0,0.2);z-index:10;}
+.circle1{position:absolute;width:700px;height:700px;border-radius:50%;background:rgba(255,255,255,0.06);top:-200px;right:-200px;}
+.circle2{position:absolute;width:500px;height:500px;border-radius:50%;background:rgba(0,0,0,0.08);bottom:-150px;left:-150px;}
+.circle3{position:absolute;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,0.04);top:50%;left:50%;transform:translate(-50%,-50%);}
+.content{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;}
+.date{font-size:14px;font-weight:700;color:rgba(255,255,255,0.6);letter-spacing:0.15em;margin-bottom:40px;}
+.name{font-size:96px;font-weight:900;color:#fff;letter-spacing:-0.03em;line-height:1;}
+.tagline{font-size:24px;font-weight:400;color:rgba(255,255,255,0.75);margin-top:20px;letter-spacing:0.02em;}
+.handle{position:absolute;bottom:52px;font-size:16px;font-weight:700;color:rgba(255,255,255,0.5);letter-spacing:0.08em;}
+</style></head><body>
+<div class="top-line"></div>
+<div class="circle1"></div>
+<div class="circle2"></div>
+<div class="circle3"></div>
+<div class="content">
+  <div class="date">${dateKO}</div>
+  <div class="name">${escapeHtml(account)}</div>
+  <div class="tagline">매일 밤, 오늘을 정리합니다</div>
+</div>
+<div class="handle">@${escapeHtml(account)}</div>
+</body></html>`;
+}
+
+function renderCard(card) {
+  switch (card.type) {
+    case 'index': return genIndexHTML(card);
+    case 'cover': return genCoverHTML(card);
+    case 'content': return genContentHTML(card);
+    case 'ending': return genEndingHTML();
+    default: return '<html><body></body></html>';
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PREVIEW
+═══════════════════════════════════════════════════════════════ */
+let previewIframe = null;
+let previewScale = 1;
+
+function initPreview() {
+  const area = document.getElementById('previewArea');
+  area.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.style.position = 'relative';
+
+  const frame = document.createElement('div');
+  frame.className = 'preview-frame';
+  frame.id = 'previewFrame';
+
+  previewIframe = document.createElement('iframe');
+  previewIframe.id = 'previewIframe';
+  previewIframe.style.width = '1080px';
+  previewIframe.style.height = '1080px';
+  previewIframe.style.border = 'none';
+  previewIframe.style.display = 'block';
+  previewIframe.sandbox = 'allow-same-origin';
+
+  frame.appendChild(previewIframe);
+
+  const hint = document.createElement('div');
+  hint.className = 'drag-hint';
+  hint.textContent = '텍스트 수정은 좌측 패널에서';
+
+  wrap.appendChild(frame);
+  wrap.appendChild(hint);
+  area.appendChild(wrap);
+
+  // Scale to fit
+  scalePreview();
+  window.addEventListener('resize', scalePreview);
+}
+
+function scalePreview() {
+  const area = document.getElementById('previewArea');
+  if (!area) return;
+  const aW = area.clientWidth - 48;
+  const aH = area.clientHeight - 48;
+  const scale = Math.min(aW / 1080, aH / 1080, 1);
+  previewScale = scale;
+  const frame = document.getElementById('previewFrame');
+  if (frame) {
+    frame.style.transform = `scale(${scale})`;
+  }
+  const wrap = area.firstChild;
+  if (wrap) {
+    wrap.style.width = `${1080 * scale}px`;
+    wrap.style.height = `${1080 * scale}px`;
+  }
+}
+
+function updatePreview() {
+  if (!state.cards.length) return;
+  if (!previewIframe) initPreview();
+
+  const card = state.cards[state.currentCard];
+  const html = renderCard(card);
+
+  const doc = previewIframe.contentDocument || previewIframe.contentWindow.document;
+  doc.open();
+  doc.write(html);
+  doc.close();
+
+  updatePreviewCounter();
+}
+
+function updatePreviewCounter() {
+  const el = document.getElementById('previewCounter');
+  if (el) el.textContent = `${state.currentCard + 1} / ${state.cards.length}`;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FORM BUILDERS
+═══════════════════════════════════════════════════════════════ */
+function buildFormForCard(card) {
+  const container = document.getElementById('formScroll');
+  container.innerHTML = '';
+
+  if (card.type === 'index') buildIndexForm(card, container);
+  else if (card.type === 'cover') buildCoverForm(card, container);
+  else if (card.type === 'content') buildContentForm(card, container);
+  else if (card.type === 'ending') buildEndingForm(container);
+}
+
+function field(label, el) {
+  const div = document.createElement('div');
+  div.className = 'field';
+  const lbl = document.createElement('label');
+  lbl.textContent = label;
+  div.appendChild(lbl);
+  div.appendChild(el);
+  return div;
+}
+
+function input(placeholder, value, onChange) {
+  const el = document.createElement('input');
+  el.type = 'text';
+  el.placeholder = placeholder;
+  el.value = value || '';
+  el.addEventListener('input', () => onChange(el.value));
+  return el;
+}
+
+function textarea(placeholder, value, onChange, cls) {
+  const el = document.createElement('textarea');
+  el.placeholder = placeholder;
+  el.value = value || '';
+  if (cls) el.className = cls;
+  el.addEventListener('input', () => onChange(el.value));
+  return el;
+}
+
+function select(options, value, onChange) {
+  const el = document.createElement('select');
+  options.forEach(opt => {
+    const o = document.createElement('option');
+    o.value = opt;
+    o.textContent = opt;
+    if (opt === value) o.selected = true;
+    el.appendChild(o);
+  });
+  el.addEventListener('change', () => onChange(el.value));
+  return el;
+}
+
+function sectionLabel(text) {
+  const div = document.createElement('div');
+  div.className = 'form-section-label';
+  div.textContent = text;
+  return div;
+}
+
+function buildIndexForm(card, container) {
+  container.appendChild(sectionLabel('날짜 표지'));
+
+  const issueSection = document.createElement('div');
+  issueSection.className = 'form-section';
+  issueSection.appendChild(sectionLabel('이슈 목록'));
+
+  const list = document.createElement('div');
+  list.className = 'issue-items-editor';
+
+  card.issues.forEach((iss, i) => {
+    const row = document.createElement('div');
+    row.className = 'issue-item-row';
+
+    const num = document.createElement('div');
+    num.className = 'item-num';
+    num.textContent = `이슈 ${String(i+1).padStart(2,'0')}`;
+    row.appendChild(num);
+
+    const titleTA = document.createElement('textarea');
+    titleTA.placeholder = '이슈 제목 (한 줄)';
+    titleTA.value = iss.title || '';
+    titleTA.style.cssText = 'width:100%;background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,0.07);border-radius:0;color:#e8e8f0;font-size:12px;font-family:inherit;padding:4px 0;outline:none;resize:none;min-height:36px;line-height:1.5;margin-bottom:4px;';
+    titleTA.addEventListener('input', () => {
+      card.issues[i].title = titleTA.value;
+      // also sync to cover card title
+      const coverCard = state.cards.find(c => c.type === 'cover' && c.issueIndex === i);
+      if (coverCard && !coverCard._titleCustomized) {
+        // auto-fill cover title line1 with first half
+      }
+      debouncePreview();
+    });
+    row.appendChild(titleTA);
+
+    const catRow = document.createElement('div');
+    catRow.className = 'item-source-row';
+    const catSel = select(CATEGORY_CHOICES, iss.category, (v) => {
+      card.issues[i].category = v;
+      debouncePreview();
+    });
+    catSel.style.cssText = 'flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:3px;color:var(--text);font-size:11px;font-family:inherit;padding:3px 6px;';
+    catRow.appendChild(catSel);
+    row.appendChild(catRow);
+
+    list.appendChild(row);
+  });
+
+  issueSection.appendChild(list);
+  container.appendChild(issueSection);
+}
+
+function buildCoverForm(card, container) {
+  const num = String(card.issueIndex + 1).padStart(2,'0');
+  container.appendChild(sectionLabel(`표지 — 이슈 ${num}`));
+
+  const sec = document.createElement('div');
+  sec.className = 'form-section';
+
+  sec.appendChild(field('카테고리', select(CATEGORY_CHOICES, card.category, v => {
+    card.category = v;
+    // sync content card
+    const cc = state.cards.find(c => c.type === 'content' && c.issueIndex === card.issueIndex);
+    if (cc) cc.category = v;
+    debouncePreview();
+  })));
+
+  sec.appendChild(field('제목 1줄 (줄바꿈 전)', input('예) 대선 이후', card.titleLine1, v => { card.titleLine1 = v; debouncePreview(); })));
+  sec.appendChild(field('제목 2줄 (강조 단어 포함)', input('예) 정국 재편의 시작', card.titleLine2, v => { card.titleLine2 = v; debouncePreview(); })));
+  sec.appendChild(field('강조 단어 (.accent 적용)', input('예) 정국 재편', card.accentWord, v => { card.accentWord = v; debouncePreview(); })));
+  sec.appendChild(field('부제목 1줄', input('핵심 팩트 첫 줄', card.subtitle1, v => { card.subtitle1 = v; debouncePreview(); })));
+  sec.appendChild(field('부제목 2줄 (선택)', input('핵심 팩트 두 번째 줄', card.subtitle2, v => { card.subtitle2 = v; debouncePreview(); })));
+
+  container.appendChild(sec);
+}
+
+function buildContentForm(card, container) {
+  const num = String(card.issueIndex + 1).padStart(2,'0');
+  container.appendChild(sectionLabel(`내용 — 이슈 ${num}`));
+
+  const sec = document.createElement('div');
+  sec.className = 'form-section';
+
+  sec.appendChild(field('소제목', input('이 카드가 답하는 질문', card.sectionTitle, v => { card.sectionTitle = v; debouncePreview(); })));
+
+  // Items
+  const itemsSec = document.createElement('div');
+  itemsSec.className = 'form-section';
+  itemsSec.appendChild(sectionLabel('항목 (3~5개 권장, **굵게** 사용 가능)'));
+
+  const itemList = document.createElement('div');
+  itemList.className = 'issue-items-editor';
+
+  (card.items || ['','','','']).forEach((item, i) => {
+    const row = document.createElement('div');
+    row.className = 'issue-item-row';
+    const n = document.createElement('div');
+    n.className = 'item-num';
+    n.textContent = `항목 ${String(i+1).padStart(2,'0')}`;
+    row.appendChild(n);
+
+    const ta = document.createElement('textarea');
+    ta.placeholder = i === 0 ? '첫 번째 항목 내용. **굵게** 표시 가능' : '항목 내용 (비워두면 제외됨)';
+    ta.value = item;
+    ta.style.cssText = 'width:100%;background:transparent;border:none;color:#e8e8f0;font-size:12px;font-family:inherit;padding:4px 0;outline:none;resize:none;min-height:52px;line-height:1.5;';
+    ta.addEventListener('input', () => {
+      if (!card.items) card.items = ['','','',''];
+      card.items[i] = ta.value;
+      debouncePreview();
+    });
+    row.appendChild(ta);
+    itemList.appendChild(row);
+  });
+
+  // Add/remove item buttons
+  const btnRow = document.createElement('div');
+  btnRow.style.cssText = 'display:flex;gap:6px;margin-top:4px;';
+  const addBtn = document.createElement('button');
+  addBtn.className = 'generate-btn';
+  addBtn.style.fontSize = '11px';
+  addBtn.textContent = '+ 항목 추가';
+  addBtn.addEventListener('click', () => {
+    if ((card.items || []).length >= 5) { showToast('항목은 최대 5개까지'); return; }
+    card.items = [...(card.items || []), ''];
+    buildFormForCard(card);
+    debouncePreview();
+  });
+  const removeBtn = document.createElement('button');
+  removeBtn.className = 'generate-btn';
+  removeBtn.style.cssText = 'font-size:11px;color:rgba(255,255,255,0.4);';
+  removeBtn.textContent = '− 마지막 항목 삭제';
+  removeBtn.addEventListener('click', () => {
+    if ((card.items || []).length <= 1) return;
+    card.items = (card.items || []).slice(0, -1);
+    buildFormForCard(card);
+    debouncePreview();
+  });
+  btnRow.appendChild(addBtn);
+  btnRow.appendChild(removeBtn);
+
+  itemsSec.appendChild(itemList);
+  itemsSec.appendChild(btnRow);
+
+  sec.appendChild(field('출처 언론사', input('언론사A · 언론사B', card.sources, v => { card.sources = v; debouncePreview(); })));
+  container.appendChild(sec);
+  container.appendChild(itemsSec);
+}
+
+function buildEndingForm(container) {
+  const div = document.createElement('div');
+  div.style.cssText = 'padding:20px 0;text-align:center;';
+  div.innerHTML = `
+    <div style="font-size:13px;color:rgba(255,255,255,0.3);line-height:1.8;">
+      엔딩 카드는 자동 생성됩니다.<br>
+      계정명과 날짜가 자동으로 표시됩니다.
+    </div>`;
+  container.appendChild(div);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CARD NAV
+═══════════════════════════════════════════════════════════════ */
+function buildCardNav() {
+  const nav = document.getElementById('cardNav');
+  nav.innerHTML = '';
+  state.cards.forEach((card, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'card-nav-btn' + (i === state.currentCard ? ' active' : '');
+    btn.textContent = card.label;
+    btn.addEventListener('click', () => {
+      state.currentCard = i;
+      buildCardNav();
+      buildFormForCard(state.cards[i]);
+      updatePreview();
+    });
+    nav.appendChild(btn);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   DEBOUNCE PREVIEW UPDATE
+═══════════════════════════════════════════════════════════════ */
+let previewTimer = null;
+function debouncePreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => updatePreview(), 120);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   EXPORT
+═══════════════════════════════════════════════════════════════ */
+async function exportZip() {
+  const btn = document.getElementById('exportBtn');
+  btn.disabled = true;
+  btn.textContent = '생성 중...';
+
+  try {
+    const zip = new JSZip();
+    const dateStr = (state.date || '').replace(/-/g, '');
+    const folderName = `${state.account}_${dateStr}`;
+    const folder = zip.folder(folderName);
+
+    state.cards.forEach((card, i) => {
+      const html = renderCard(card);
+      const num = String(i + 1).padStart(2, '0');
+      const typeName = card.type === 'index' ? 'index' :
+                       card.type === 'ending' ? 'ending' :
+                       card.type === 'cover' ? `cover_${String(card.issueIndex+1).padStart(2,'0')}` :
+                       `content_${String(card.issueIndex+1).padStart(2,'0')}`;
+      folder.file(`${num}_${typeName}.html`, html);
+    });
+
+    // Add a README
+    folder.file('README.txt', `${state.account} 카드뉴스 — ${state.date}
+
+파일 목록:
+${state.cards.map((c,i) => `  ${String(i+1).padStart(2,'0')}_... — ${c.label}`).join('\n')}
+
+HTML 파일을 브라우저에서 열어 PNG로 저장하세요.
+권장: 크롬에서 열기 → 인쇄(Ctrl+P) → PDF 저장 또는 스크린샷 도구 사용`);
+
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${folderName}.zip`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    showToast(`✓ ${state.cards.length}개 HTML 파일 내보내기 완료`);
+  } catch (e) {
+    showToast('내보내기 실패: ' + e.message);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = `<svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2v8m0 0L5 7m3 3l3-3M2 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>ZIP 내보내기`;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════════════ */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   INIT & EVENT WIRING
+═══════════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  // Set today's date
+  const dateInput = document.getElementById('dateInput');
+  dateInput.value = todayISO();
+  state.date = todayISO();
+
+  dateInput.addEventListener('change', () => {
+    state.date = dateInput.value;
+    debouncePreview();
+  });
+
+  // Account buttons
+  document.querySelectorAll('.account-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.account-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.account = btn.dataset.account;
+      // Update categories in cards
+      if (state.cards.length) {
+        const defaultCat = ACCOUNT_CATEGORY[state.account];
+        state.cards.forEach(c => {
+          if (c.category !== undefined && !c._catCustomized) c.category = defaultCat;
+          if (c.issues) c.issues.forEach(iss => { if (!iss._catCustomized) iss.category = defaultCat; });
+        });
+        buildFormForCard(state.cards[state.currentCard]);
+        debouncePreview();
+      }
+    });
+  });
+
+  // Generate button
+  document.getElementById('generateBtn').addEventListener('click', () => {
+    const n = parseInt(document.getElementById('issueCount').value) || 3;
+    state.issueCount = Math.min(Math.max(n, 1), 5);
+    const newCards = buildCardList(state.issueCount);
+    state.cards = state.cards.length ? mergeCards(state.cards, newCards) : newCards;
+    state.currentCard = 0;
+    buildCardNav();
+    buildFormForCard(state.cards[0]);
+    initPreview();
+    updatePreview();
+    showToast(`${state.cards.length}개 카드 생성됨`);
+  });
+
+  // Prev/next
+  document.getElementById('prevCard').addEventListener('click', () => {
+    if (!state.cards.length) return;
+    state.currentCard = (state.currentCard - 1 + state.cards.length) % state.cards.length;
+    buildCardNav();
+    buildFormForCard(state.cards[state.currentCard]);
+    updatePreview();
+  });
+
+  document.getElementById('nextCard').addEventListener('click', () => {
+    if (!state.cards.length) return;
+    state.currentCard = (state.currentCard + 1) % state.cards.length;
+    buildCardNav();
+    buildFormForCard(state.cards[state.currentCard]);
+    updatePreview();
+  });
+
+  // Export
+  document.getElementById('exportBtn').addEventListener('click', exportZip);
+});
+</script>
+</body>
+</html>
